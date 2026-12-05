@@ -1,12 +1,5 @@
 import { create } from "zustand";
-import {
-  applyEdgeChanges,
-  applyNodeChanges,
-  addEdge,
-  type Connection,
-  type EdgeChange,
-  type NodeChange,
-} from "@xyflow/react";
+import { addEdge, type Connection, type EdgeChange, type NodeChange } from "@xyflow/react";
 import type {
   EvalSuiteSpec,
   GitHubConfig,
@@ -135,12 +128,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   onNodesChange: (changes) =>
     set((state) => ({
-      nodes: applyNodeChanges(changes, state.nodes),
+      nodes: changes.applyTo(state.nodes),
     })),
 
   onEdgesChange: (changes) =>
     set((state) => ({
-      edges: applyEdgeChanges(changes, state.edges),
+      edges: changes.applyTo(state.edges),
     })),
 
   onConnect: (connection) =>

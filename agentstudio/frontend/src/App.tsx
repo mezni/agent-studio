@@ -1,55 +1,87 @@
-import { useState } from "react";
-import type { GitHubConfig, ViewMode } from "@/types/spec";
+import { useStudioStore } from "@/store/useStudioStore";
 import { StudioShell } from "@/components/layout/StudioShell";
+import { NodePalette } from "@/components/canvas/NodePalette";
+import { WorkflowCanvas } from "@/components/canvas/WorkflowCanvas";
 
 export function App() {
-  const [viewMode, setViewMode] = useState<ViewMode>("canvas");
-  const [github] = useState<GitHubConfig>({
-    owner: "mezni",
-    repo: "billing-support-agent",
-    defaultBranch: "main",
-    privateRepo: true,
-  });
+  const {
+    projectName,
+    github,
+    nodes,
+    edges,
+    evals,
+    selectedNodeId,
+    selectedEdgeId,
+    viewMode,
+    setViewMode,
+    setActiveDrawer,
+    onNodesChange,
+    onEdgesChange,
+    onConnect,
+    addNode,
+    selectNode,
+    selectEdge,
+    getValidationIssues,
+  } = useStudioStore();
+
+  const issues = getValidationIssues();
+  const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
+  const selectedEdge = edges.find((e) => e.id === selectedEdgeId) ?? null;
 
   return (
     <StudioShell
-      projectName="billing-support-agent"
+      projectName={projectName}
       github={github}
-      evalCount={1}
+      evalCount={evals.length}
       viewMode={viewMode}
       onChangeViewMode={setViewMode}
-      onOpenGithub={() => {
-        /* Wired in Step 4 */
-      }}
-      onOpenEvals={() => {
-        /* Wired in Step 4 */
-      }}
-      palette={
-        <div className="p-4 text-xs text-slate-400">
-          <p className="font-semibold uppercase tracking-wider text-slate-300">
-            Nodes
-          </p>
-          <p className="mt-2">Node palette lands in Step 3.</p>
-        </div>
-      }
+      onOpenGithub={() => setActiveDrawer("github")}
+      onOpenEvals={() => setActiveDrawer("evals")}
+      palette={<NodePalette onAddNode={(kind) => addNode(kind)} />}
       workspace={
-        <div className="flex h-full items-center justify-center p-6 text-sm text-slate-400">
-          <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-6 py-4 text-center">
-            <p className="font-medium text-slate-200">
-              agentstudio Studio Shell Ready
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Active view: <span className="font-mono text-emerald-400">{viewMode}</span>
-            </p>
-          </div>
-        </div>
+        <WorkflowCanvas
+          nodes={nodes}
+          edges={edges}
+          issues={issues}
+          onNodesChange={onNodesChange as never}
+          onEdgesChange={onEdgesChange as never}
+          onConnect={onConnect as never}
+          onAddNode={addNode}
+          onSelectNode={selectNode}
+          onSelectEdge={selectEdge}
+          onOpenValidation={() => setActiveDrawer("validation")}
+        />
       }
       inspector={
         <div className="p-4 text-xs text-slate-400">
           <p className="font-semibold uppercase tracking-wider text-slate-300">
             Inspector
           </p>
-          <p className="mt-2">Select a node or edge to configure.</p>
+          {selectedNode && (
+            <div className="mt-3 space-y-1 rounded border border-slate-800 bg-slate-950/70 p-3">
+              <div className="font-mono text-[11px] text-emerald-400">
+                {selectedNode.data.kind} ({selectedNode.id})
+              </div>
+              <div className="font-medium text-slate-100">
+                {selectedNode.data.label}
+              </div>
+            </div>
+          )}
+          {selectedEdge && !selectedNode && (
+            <div className="mt-3 space-y-1 rounded border border-slate-800 bg-slate-950/70 p-3">
+              <div className="font-mono text-[11px] text-cyan-400">
+                edge ({selectedEdge.id})
+              </div>
+              <div className="font-mono text-slate-200">
+                {selectedEdge.data?.condition ?? "default"}
+              </div>
+            </div>
+          )}
+          {!selectedNode && !selectedEdge && (
+            <p className="mt-2">
+              Select a node or edge to edit properties (full inspector forms land in Step 4).
+            </p>
+          )}
         </div>
       }
     />
